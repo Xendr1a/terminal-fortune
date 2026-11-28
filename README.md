@@ -41,7 +41,7 @@ Picks one line from the compiled array and prints it with `print` — no subproc
 ./install.sh --uninstall
 ```
 
-Removes the managed block from `.zshrc` and deletes the runtime directory.
+Removes the managed block from `.zshrc` and deletes the runtime directory (`~/.local/share/terminal-fortune`), so the compiled fortune array goes with it.
 
 ## Known limits
 
