@@ -48,8 +48,34 @@ _terminal_fortune_pick() {
   (( pct < 0 )) && pct=0
   (( pct > 100 )) && pct=100
 
-  local tone
-  if [[ -n $tone_filter ]]; then
+  # Choose tone. A mood filter restricts which tones are eligible.
+  local -a eligible=()
+  if [[ -n $mood_filter ]]; then
+    for mood in "${_TF_COMFORT_MOODS[@]}"; do
+      [[ $mood == $mood_filter ]] && { eligible+=(comfort); break; }
+    done
+    for mood in "${_TF_ROAST_MOODS[@]}"; do
+      [[ $mood == $mood_filter ]] && { eligible+=(roast); break; }
+    done
+    if [[ -n $tone_filter ]]; then
+      local -i has_tone=0
+      for mood in "${eligible[@]}"; do
+        [[ $mood == $tone_filter ]] && has_tone=1
+      done
+      (( has_tone )) || return 1
+      tone=$tone_filter
+    elif (( ${#eligible} == 1 )); then
+      tone=$eligible[1]
+    elif (( ${#eligible} == 2 )); then
+      if (( (RANDOM * 32768 + RANDOM) % 100 < pct )); then
+        tone=comfort
+      else
+        tone=roast
+      fi
+    else
+      return 1
+    fi
+  elif [[ -n $tone_filter ]]; then
     tone=$tone_filter
   elif (( (RANDOM * 32768 + RANDOM) % 100 < pct )); then
     tone=comfort
@@ -57,26 +83,30 @@ _terminal_fortune_pick() {
     tone=roast
   fi
 
-  local -a tone_moods
+  local -a tone_moods tone_mood_counts
   if [[ $tone == comfort ]]; then
     tone_moods=( "${_TF_COMFORT_MOODS[@]}" )
+    tone_mood_counts=( "${_TF_COMFORT_MOOD_COUNTS[@]}" )
   else
     tone_moods=( "${_TF_ROAST_MOODS[@]}" )
+    tone_mood_counts=( "${_TF_ROAST_MOOD_COUNTS[@]}" )
   fi
 
-  # 1) Pick a mood by mood weight.
+  # 1) Pick a mood: entry count in this tone × mood weight.
   local -i total_mood=0 target=0 acc=0 i
-  for mood in "${tone_moods[@]}"; do
+  for (( i = 1; i <= ${#tone_moods}; i++ )); do
+    mood=${tone_moods[i]}
     [[ -n $mood_filter && $mood != $mood_filter ]] && continue
-    (( total_mood += _TF_MOOD_WEIGHT[$mood] ))
+    (( total_mood += _TF_MOOD_WEIGHT[$mood] * tone_mood_counts[i] ))
   done
   (( total_mood > 0 )) || return 1
   target=$(( (RANDOM * 32768 + RANDOM) % total_mood + 1 ))
 
   local picked_mood=''
-  for mood in "${tone_moods[@]}"; do
+  for (( i = 1; i <= ${#tone_moods}; i++ )); do
+    mood=${tone_moods[i]}
     [[ -n $mood_filter && $mood != $mood_filter ]] && continue
-    (( acc += _TF_MOOD_WEIGHT[$mood] ))
+    (( acc += _TF_MOOD_WEIGHT[$mood] * tone_mood_counts[i] ))
     if (( target <= acc )); then
       picked_mood=$mood
       break

@@ -72,6 +72,9 @@ assert all(isinstance(i["weight"], int) and 1 <= i["weight"] <= 5 for i in items
 texts = [i["text"] for i in items]
 assert len(set(texts)) == 60, "有重复句子"
 assert all(t.strip() for t in texts)
+from collections import Counter
+counts = Counter(i["mood"] for i in items)
+print("mood counts: " + ", ".join(f"{m}{counts[m]}" for m in ("冷静", "摆烂", "得意", "冲锋")))
 PY
 ok "fortunes.json: 60 条，comfort/roast 各 30，mood 四类全覆盖，weight 1-5，无重复"
 
@@ -209,7 +212,7 @@ PY
 done
 ok "--mood 过滤：四种 mood 各自只出本类（各 100 次）"
 
-install_tf --tone roast
+install_tf --mood all --tone roast
 sample_picks 100 3030 >"$TMP/tone-filter.tsv" || fail "--tone roast 采样失败"
 python3 - "$FORTUNES" "$TMP/tone-filter.tsv" <<'PY' || fail "--tone roast 过滤失败"
 import json
@@ -286,14 +289,19 @@ from collections import Counter
 MOOD_WEIGHT = {"得意": 2, "摆烂": 2, "冲锋": 1, "冷静": 2}
 items = json.load(open(sys.argv[1], encoding="utf-8"))
 by_text = {i["text"]: i for i in items}
+entry_counts = Counter((i["tone"], i["mood"]) for i in items)
 present = {
     tone: {i["mood"] for i in items if i["tone"] == tone}
     for tone in ("comfort", "roast")
 }
-denom = {tone: sum(MOOD_WEIGHT[m] for m in present[tone]) for tone in present}
+mass = {
+    tone: {m: entry_counts[(tone, m)] * MOOD_WEIGHT[m] for m in present[tone]}
+    for tone in present
+}
+denom = {tone: sum(mass[tone].values()) for tone in present}
 expected = {
-    m: 0.7 * MOOD_WEIGHT[m] / denom["comfort"] * (m in present["comfort"])
-    + 0.3 * MOOD_WEIGHT[m] / denom["roast"] * (m in present["roast"])
+    m: 0.7 * mass["comfort"].get(m, 0) / denom["comfort"]
+    + 0.3 * mass["roast"].get(m, 0) / denom["roast"]
     for m in MOOD_WEIGHT
 }
 
