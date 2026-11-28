@@ -1,5 +1,7 @@
 # terminal-fortune
 
+> 中文说明：[README.zh-CN.md](README.zh-CN.md)
+
 Prints one random line of comfort or sarcasm every time a shell starts. Colour follows the mood.
 
 ## Install
