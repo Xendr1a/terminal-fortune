@@ -44,4 +44,4 @@ Removes the managed block from `.zshrc` and deletes the runtime directory.
 ## Known limits
 
 - Silent in non-interactive shells and in `ssh host command` style invocations.
-- Mood and tone are independent dimensions: a mood narrows the eligible tones, and a pair that contradicts itself (for example `--mood 得意` with `--tone roast`) prints nothing.
+- Mood narrows which tones are available: some moods only carry comfort lines and others only roast. With both set and compatible, your explicit tone wins; with both set and conflicting, nothing is printed at all.
