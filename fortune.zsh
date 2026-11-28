@@ -18,8 +18,7 @@ _terminal_fortune_pick() {
   fi
 
   # Filters: environment wins, then install-time markers.
-  local tone_filter=${TERMINAL_FORTUNE_TONE:-} mood_filter=${TERMINAL_FORTUNE_MOOD:-}
-  local mood
+  local tone_filter=${TERMINAL_FORTUNE_TONE:-} mood_filter=${TERMINAL_FORTUNE_MOOD:-} mood tone
   if [[ -z $tone_filter ]]; then
     if [[ -e $_TF_DIR/tone-comfort ]]; then
       tone_filter=comfort
