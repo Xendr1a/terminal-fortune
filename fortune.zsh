@@ -3,11 +3,43 @@
 typeset -g _TF_DIR=${${(%):-%x}:A:h}
 
 # mood picks colour and the within-tone sampling weight; tone keeps 70/30.
-typeset -gA _TF_MOOD_WEIGHT=(得意 2 摆烂 2 冲锋 1 冷静 2)
-typeset -gA _TF_MOOD_COLOR=(得意 198 摆烂 109 冲锋 202 冷静 44)
-typeset -ga _TF_MOOD_ORDER=(得意 摆烂 冲锋 冷静)
+typeset -gA _TF_MOOD_WEIGHT=(得意 2 摆烂 2 冲锋 1 冷静 2 诗词 2 悲 2)
+typeset -gA _TF_MOOD_COLOR=(得意 198 摆烂 109 冲锋 202 冷静 44 诗词 179 悲 110)
+typeset -ga _TF_MOOD_ORDER=(得意 摆烂 冲锋 冷静 诗词 悲)
 
-# Pick one fortune. Sets REPLY, _TF_TONE and _TF_MOOD_RESULT.
+# Pick one poem. Empty or 诗词 = all poems; 悲 = only 悲-tagged lines.
+# Sets REPLY, _TF_SOURCE, _TF_TONE=poem and _TF_MOOD_RESULT (诗词|悲).
+_terminal_fortune_pick_poem() {
+  emulate -L zsh
+  local mood_filter=$1
+  local data=$_TF_DIR/fortune-data.zsh
+  [[ -r $data ]] || return 1
+  (( ${+_TF_POEM_TEXT} )) || source "$data" || return 1
+
+  local -i n=${#_TF_POEM_TEXT} i total=0 target=0 acc=0
+  (( n > 0 )) || return 1
+  for (( i = 1; i <= n; i++ )); do
+    [[ -n $mood_filter && $mood_filter != 诗词 && ${_TF_POEM_MOOD[i]} != $mood_filter ]] && continue
+    (( total++ ))
+  done
+  (( total > 0 )) || return 1
+
+  target=$(( (RANDOM * 32768 + RANDOM) % total + 1 ))
+  for (( i = 1; i <= n; i++ )); do
+    [[ -n $mood_filter && $mood_filter != 诗词 && ${_TF_POEM_MOOD[i]} != $mood_filter ]] && continue
+    (( acc++ ))
+    if (( target <= acc )); then
+      REPLY=${_TF_POEM_TEXT[i]}
+      _TF_SOURCE=${_TF_POEM_SOURCE[i]}
+      _TF_TONE=poem
+      _TF_MOOD_RESULT=${_TF_POEM_MOOD[i]}
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Pick one fortune. Sets REPLY, _TF_TONE, _TF_MOOD_RESULT and _TF_SOURCE.
 _terminal_fortune_pick() {
   emulate -L zsh
   local data=$_TF_DIR/fortune-data.zsh
@@ -16,6 +48,8 @@ _terminal_fortune_pick() {
   if (( ! ${+_TF_TEXT} )); then
     source "$data" || return 1
   fi
+
+  _TF_SOURCE=''
 
   # Filters: environment wins, then install-time markers.
   local tone_filter=${TERMINAL_FORTUNE_TONE:-} mood_filter=${TERMINAL_FORTUNE_MOOD:-} mood tone
@@ -39,13 +73,27 @@ _terminal_fortune_pick() {
     done
   fi
   case $mood_filter in
-    得意|摆烂|冲锋|冷静) ;;
+    得意|摆烂|冲锋|冷静|诗词|悲) ;;
     *) mood_filter='' ;;
   esac
 
   local -i pct=${TERMINAL_FORTUNE_COMFORT:-70}
   (( pct < 0 )) && pct=0
   (( pct > 100 )) && pct=100
+
+  # Poems: an explicit poem mood wins; otherwise mix one into 1 in 5 default draws.
+  # An explicit tone filter keeps the old comfort/roast pool only.
+  local -i poem=0
+  if [[ $mood_filter == 诗词 || $mood_filter == 悲 ]]; then
+    [[ -z $tone_filter ]] || return 1
+    poem=1
+  elif [[ -z $mood_filter && -z $tone_filter ]]; then
+    (( (RANDOM * 32768 + RANDOM) % 5 == 0 )) && poem=1
+  fi
+  if (( poem )); then
+    _terminal_fortune_pick_poem "$mood_filter"
+    return
+  fi
 
   # Choose tone. A mood filter restricts which tones are eligible.
   local -a eligible=()
@@ -152,6 +200,10 @@ _terminal_fortune_print() {
   else
     print -r -- "$REPLY"
   fi
+  if [[ -n ${_TF_SOURCE:-} ]]; then
+    print -r -- "——${_TF_SOURCE}"
+  fi
+  return 0
 }
 
 # Autostart: interactive shells only, unless muted.

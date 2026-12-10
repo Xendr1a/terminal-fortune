@@ -18,8 +18,12 @@ tone 决定安慰/嘲讽（默认 70% comfort / 30% roast），mood 决定颜色
 ./install.sh --mute          # 保留安装，静音（--unmute 恢复）
 ./install.sh --no-color      # 关配色（--color 恢复）
 ./install.sh --mood 得意     # 只出该情绪；--mood all 清除
+./install.sh --mood 诗词     # 只出古诗词
+./install.sh --mood 悲       # 只出悲凉诗词
 ./install.sh --tone roast    # 只出该 tone；--tone all 清除
 ```
+
+`悲` = 亡国之音/离愁别恨，不掺鸡汤和解嘲。
 
 临时覆盖：`TERMINAL_FORTUNE=off zsh`、`NO_COLOR=1 zsh`、`TERMINAL_FORTUNE_MOOD=摆烂 zsh`、`TERMINAL_FORTUNE_TONE=comfort zsh`。想改句子或配色：编辑 `fortunes.json` 后重跑 `./install.sh`。
 

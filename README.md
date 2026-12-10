@@ -19,8 +19,12 @@ Needs zsh. `python3` is used once at install time to compile `fortunes.json` int
 ./install.sh --unmute        # back on
 ./install.sh --no-color      # plain text (--color restores)
 ./install.sh --mood 得意     # one mood only; --mood all clears
+./install.sh --mood 诗词     # all poems only
+./install.sh --mood 悲       # poems of grief only
 ./install.sh --tone roast    # comfort|roast only; --tone all clears
 ```
+
+`悲` = the voice of a fallen state and parting grief, with no comfort and no sarcasm.
 
 Override for a single shell:
 
